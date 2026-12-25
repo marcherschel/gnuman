@@ -9,6 +9,7 @@ import java.awt.Toolkit;
 import java.io.File;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import de.hshannover.inform.gnuman.Constants;
 import de.hshannover.inform.gnuman.GameLauncher;
 import de.hshannover.inform.gnuman.Log;
 import de.hshannover.inform.gnuman.app.enums.Difficulty;
@@ -49,7 +50,7 @@ public class NewGameWindowController extends CommonController {
     private void startCustom() {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Open GNUMAN map");
-        fileChooser.setInitialDirectory(Paths.get(".").toFile());
+        fileChooser.setInitialDirectory(Paths.get(Constants.DATA_DIRECTORY).toFile());
         fileChooser.getExtensionFilters().addAll(new ExtensionFilter("Gnuman Map", "*.gnuman"), new ExtensionFilter("All Files", "*.*"));
         File selectedFile = fileChooser.showOpenDialog(GameLauncher.getStage());
         if(selectedFile != null) {

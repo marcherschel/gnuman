@@ -4,6 +4,8 @@ import de.hshannover.inform.gnuman.app.AudioManager;
 import de.hshannover.inform.gnuman.app.enums.UIStates;
 import de.hshannover.inform.gnuman.app.model.storage.GameSettings;
 import de.hshannover.inform.gnuman.app.util.Helper;
+import java.awt.Taskbar;
+import javax.imageio.ImageIO;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Scene;
@@ -53,6 +55,7 @@ public class GameLauncher extends Application {
         
         new Thread(() -> {
             m = new SceneManager(primaryStage);
+            setDockIcon();
         }).start();
         
         new Thread(() -> {
@@ -64,6 +67,20 @@ public class GameLauncher extends Application {
         }).start();
         
         primaryStage.setResizable(false);
+    }
+
+    /**
+     * macOS ignores the icons of a stage, the dock icon has to be set separately.
+     */
+    private void setDockIcon() {
+        if(!System.getProperty("os.name").startsWith("Mac")) { return; }
+        try {
+            if(Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) {
+                Taskbar.getTaskbar().setIconImage(ImageIO.read(getClass().getResource(Constants.DOCK_ICON)));
+            }
+        } catch(Exception e) {
+            Log.warning(getClass().getSimpleName(), "Could not set the dock icon: " + e);
+        }
     }
 
     private void mainMenu() {

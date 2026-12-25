@@ -91,7 +91,9 @@ public final class Constants {
     /*
      * Highscore related
      */
-    public final static String HIGHSCORE_LOCATION = ".gnuman_highscore";
+    //Standalone apps are not started from a folder of the user, so they use the home directory instead.
+    public final static String DATA_DIRECTORY = System.getProperty("jpackage.app-path") == null ? "." : System.getProperty("user.home");
+    public final static String HIGHSCORE_LOCATION = DATA_DIRECTORY + "/.gnuman_highscore";
     public final static String HIGHSCORE_BOX_CSS_ID = "highscore-vbox";
     public final static String HIGHSCORE_HEADLINE_CSS_ID = "highscore-top";
     public final static String HIGHSCORE_RESULT_CSS_ID = "highscore-result";
@@ -108,6 +110,7 @@ public final class Constants {
      * UI related
      */
     final static String GAME_ICON = TEXTURE_PATH_PREFIX + "game/life.png";
+    final static String DOCK_ICON = TEXTURE_PATH_PREFIX + "game/dock.png";
     public final static String MAIN_MENU_WISEDOM = DATA_PREFIX + "wisdom.stallman";
     public final static String OPTIONS_CSS_ENABLED = "options-enabled";
     public final static String OPTIONS_CSS_DISABLED = "options-disabled";
