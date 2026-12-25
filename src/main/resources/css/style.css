@@ -201,3 +201,28 @@
 .slider .axis { 
 	-fx-tick-label-fill: white;
 }
+
+#anniversary-badge {
+	-fx-background-color: linear-gradient(#FA238B, #4A00E0);
+	-fx-background-radius: 12;
+	-fx-border-color: white;
+	-fx-border-radius: 12;
+	-fx-border-width: 2;
+	-fx-padding: 8 16 10 16;
+	-fx-effect: dropshadow(three-pass-box, rgba(255,40,145,1), 20, 0.2, 0, 0);
+}
+
+#anniversary-badge:hover {
+	-fx-cursor: hand;
+	-fx-effect: dropshadow(three-pass-box, rgba(255,40,145,1), 40, 0.4, 0, 0);
+}
+
+#anniversary-version, #anniversary-text {
+	-fx-font-family: 'FFF Forward';
+	-fx-font-size: 40px;
+	-fx-text-fill: white;
+}
+
+#anniversary-text {
+	-fx-font-size: 14px;
+}

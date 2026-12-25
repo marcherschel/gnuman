@@ -2,112 +2,80 @@ plugins {
     id 'java'
     id 'application'
     id 'eclipse'
-	id 'org.openjfx.javafxplugin' version '0.0.8'
 }
 
-jar.enabled = false
+version = '2.0'
 
-version = '1.0.9'
-sourceCompatibility = '11'
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
 
 repositories {
-    jcenter()
+    mavenCentral()
 }
 
-configurations {
-	compile.transitive = true
-	
-	linux {
-		description = 'linux classpath'
-		extendsFrom compile
-	}
-	
-	mac {
-		description = 'mac classpath'
-		extendsFrom compile
-	}
-	
-	win {
-		description ='win classpath'
-		extendsFrom compile
-	}
-}
+def javafxVersion = '25.0.5.1'
+def javafxModules = ['base', 'graphics', 'controls', 'fxml', 'media', 'swing', 'web']
 
-def currentOS = org.gradle.internal.os.OperatingSystem.current()
-def platform
-if (currentOS.isWindows()) {
-    platform = 'win'
-} else if (currentOS.isLinux()) {
-    platform = 'linux'
-} else if (currentOS.isMacOsX()) {
-    platform = 'mac'
-}
+// Name of the platform => classifier of the JavaFX artifacts containing its native libraries
+def platforms = [
+    'linux'        : 'linux',
+    'linux-aarch64': 'linux-aarch64',
+    'mac'          : 'mac',
+    'mac-aarch64'  : 'mac-aarch64',
+    'win'          : 'win'
+]
+
+def javafxFor = { classifier -> javafxModules.collect { "org.openjfx:javafx-${it}:${javafxVersion}:${classifier}@jar" } }
+
+def os = System.getProperty('os.name').toLowerCase()
+def isArm = System.getProperty('os.arch') == 'aarch64'
+def currentPlatform = os.contains('win') ? 'win' : (os.contains('mac') ? 'mac' : 'linux') + (isArm ? '-aarch64' : '')
 
 dependencies {
-	// https://mvnrepository.com/artifact/com.googlecode.soundlibs/jorbis
-	compile group: 'com.googlecode.soundlibs', name: 'jorbis', version: '0.0.17.4'
-	// https://mvnrepository.com/artifact/com.googlecode.soundlibs/tritonus-share
-	compile group: 'com.googlecode.soundlibs', name: 'tritonus-share', version: '0.3.7.4'
-	// https://mvnrepository.com/artifact/com.googlecode.soundlibs/vorbisspi
-	compile group: 'com.googlecode.soundlibs', name: 'vorbisspi', version: '1.0.3-1'
-	
-	implementation "org.openjfx:javafx-media:13:${platform}"
-	implementation "org.openjfx:javafx-base:13:${platform}"
-	implementation "org.openjfx:javafx-controls:13:${platform}"
-	implementation "org.openjfx:javafx-fxml:13:${platform}"
-	implementation "org.openjfx:javafx-swing:13:${platform}"
-	implementation "org.openjfx:javafx-web:13:${platform}"
-	implementation "org.openjfx:javafx-graphics:13:${platform}"
-	
-	win "org.openjfx:javafx-media:13:win"
-	win "org.openjfx:javafx-base:13:win"
-	win "org.openjfx:javafx-controls:13:win"
-	win "org.openjfx:javafx-fxml:13:win"
-	win "org.openjfx:javafx-swing:13:win"
-	win "org.openjfx:javafx-web:13:win"
-	win "org.openjfx:javafx-graphics:13:win"
-	
-	linux "org.openjfx:javafx-media:13:linux"
-	linux "org.openjfx:javafx-graphics:13:linux"
-	linux "org.openjfx:javafx-base:13:linux"
-	linux "org.openjfx:javafx-controls:13:linux"
-	linux "org.openjfx:javafx-fxml:13:linux"
-	linux "org.openjfx:javafx-swing:13:linux"
-	linux "org.openjfx:javafx-web:13:linux"
-	
-	mac "org.openjfx:javafx-media:13:mac"
-	mac "org.openjfx:javafx-graphics:13:mac"
-	mac "org.openjfx:javafx-base:13:mac"
-	mac "org.openjfx:javafx-controls:13:mac"
-	mac "org.openjfx:javafx-fxml:13:mac"
-	mac "org.openjfx:javafx-swing:13:mac"
-	mac "org.openjfx:javafx-web:13:mac"
+    // Ogg Vorbis support for javax.sound
+    implementation 'com.googlecode.soundlibs:jorbis:0.0.17.4'
+    implementation 'com.googlecode.soundlibs:tritonus-share:0.3.7.4'
+    implementation 'com.googlecode.soundlibs:vorbisspi:1.0.3.3'
+
+    javafxFor(platforms[currentPlatform]).each { implementation it }
 }
 
 application {
-    mainClassName = 'de.hshannover.inform.gnuman.Main'
+    mainClass = 'de.hshannover.inform.gnuman.Main'
+    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
-task('linuxJar', type: Jar) {
-	appendix = "linux"
-    from { configurations.linux.collect { it.isDirectory() ? it : zipTree(it) }}
-}
+// The plain jar has no dependencies, only the platform jars are runnable on their own.
+jar.enabled = false
 
-task('macJar', type: Jar) {
-	appendix = "mac"
-    from { configurations.mac.collect { it.isDirectory() ? it : zipTree(it) }}
-}
+def platformJars = platforms.collect { platform, classifier ->
+    def javafx = configurations.detachedConfiguration(*javafxFor(classifier).collect { dependencies.create(it) })
+    def libraries = configurations.runtimeClasspath.filter { !it.name.startsWith('javafx-') }
 
-task('winJar', type: Jar) {
-	appendix = "win"
-    from { configurations.win.collect { it.isDirectory() ? it : zipTree(it) }}
-}
+    tasks.register("${platform.replace('-aarch64', 'Aarch64')}Jar", Jar) {
+        group = 'build'
+        description = "Builds the runnable jar for ${platform}."
+        archiveAppendix = platform
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
-configure([linuxJar, macJar, winJar]) {
-	from sourceSets.main.output
-	manifest {
-        attributes "Main-Class": "de.hshannover.inform.gnuman.Main"
+        from sourceSets.main.output
+        from { (libraries + javafx).collect { zipTree(it) } }
+        exclude 'module-info.class', 'META-INF/versions/*/module-info.class', 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+
+        manifest {
+            attributes 'Main-Class': application.mainClass.get(),
+                       'Implementation-Version': project.version,
+                       'Enable-Native-Access': 'ALL-UNNAMED'
+        }
     }
 }
 
-jar.dependsOn linuxJar, macJar, winJar
+tasks.named('assemble') {
+    dependsOn platformJars
+}

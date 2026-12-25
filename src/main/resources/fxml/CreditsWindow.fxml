@@ -14,21 +14,11 @@
 
 <AnchorPane id="background-rms" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="875.0" stylesheets="@../css/style.css" xmlns="http://javafx.com/javafx/" xmlns:fx="http://javafx.com/fxml/" fx:controller="de.hshannover.inform.gnuman.gui.CreditsWindowController">
    <children>
-      <Button id="credits-hover" layoutX="767.0" layoutY="551.0" minHeight="36.0" minWidth="36.0" mnemonicParsing="false" onAction="#github" prefHeight="36.0" prefWidth="36.0">
+      <Button id="credits-hover" layoutX="825.0" layoutY="551.0" minHeight="36.0" minWidth="36.0" mnemonicParsing="false" onAction="#github" prefHeight="36.0" prefWidth="36.0">
          <graphic>
             <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
                <image>
                   <Image url="@../css/github.png" />
-               </image>
-            </ImageView>
-         </graphic>
-      </Button>
-      <Label id="text-ticker-text" layoutX="810.0" layoutY="551.0" text="|" textFill="WHITE" />
-      <Button id="credits-hover" layoutX="825.0" layoutY="551.0" minHeight="36.0" minWidth="36.0" mnemonicParsing="false" onAction="#gitlab" prefHeight="36.0" prefWidth="36.0">
-         <graphic>
-            <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
-               <image>
-                  <Image url="@../css/gitlab.png" />
                </image>
             </ImageView>
          </graphic>
