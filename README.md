@@ -1,6 +1,6 @@
 # Gnuman - Satirical Pacman Clone with Map Editor using JavaFX
 
-## Update Feb 2020: Project has been updated to Java 11 due to being requested.
+<img width="1030" height="753" alt="Bildschirmfoto 2026-12-25 um 16 13 36" src="https://github.com/user-attachments/assets/eaffc4fc-808c-4f3e-b0c8-5841b2588884" />
 
 As our 3rd semester project we had to make a game, I choose to create a Pacman clone. I have no prior experience with game development and never created a GUI application before so the implementation might be a bit messy.
 
