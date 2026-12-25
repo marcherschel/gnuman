@@ -18,6 +18,8 @@ I tried to emulate Pacman as good as I could. I hope you can enjoy this game =)
 
 # Requirements
 
+The standalone downloads need nothing installed. The jars need Java:
+
 | Version | Java |
 |---------|------|
 | 2.0 | 25 |
@@ -30,7 +32,16 @@ Each platform has its own jar as JavaFX ships native libraries. On a Mac use `ma
 
 `./gradlew assemble` builds the jars for all platforms in `build/libs`. This requires a Java 25 JDK.
 
-# [Get the .jar here!](https://github.com/mynttt/gnuman/releases/latest)
+`packaging/standalone.sh <platform> <version>` packages one of these jars with its own Java runtime in `build/dist`. It has to run on that platform.
+
+# Releasing
+
+1. Set `version` in `build.gradle`.
+2. Push a tag with the same name, e.g. `git tag 2.0 && git push origin 2.0`.
+
+GitHub Actions then builds everything, checks that the game starts on each platform and publishes the release.
+
+# [Get the game here!](https://github.com/mynttt/gnuman/releases/latest)
 
 # Thanks to
 
