@@ -1,5 +1,6 @@
 package de.hshannover.inform.gnuman.app.model.coordination;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import de.hshannover.inform.gnuman.app.enums.Directions;
@@ -60,11 +61,12 @@ public class IntersectionTile {
      * @return random possible direction.
      */
     public Directions randomMove(Directions current) {
-        Collections.shuffle(possibleDirections);
-        for(Directions d : possibleDirections) {
+        //Shuffle a copy, nextMove() relies on the order of possibleDirections to break ties.
+        List<Directions> shuffled = new ArrayList<>(possibleDirections);
+        Collections.shuffle(shuffled);
+        for(Directions d : shuffled) {
             if(fulfillsRequirements(current, d, MovementFlags.NONE)) { return d; }
         }
-        sortList();
         return Directions.NONE;
     }
 
@@ -93,7 +95,7 @@ public class IntersectionTile {
     }
 
     /**
-     * Restore priorities after random screwed everything up.
+     * Sort directions by their priority, nextMove() uses the first one if distances are equal.
      */
     private void sortList() {
         possibleDirections.sort((Directions d1, Directions d2) -> (Integer.compare(d1.ordinal(), d2.ordinal())));
