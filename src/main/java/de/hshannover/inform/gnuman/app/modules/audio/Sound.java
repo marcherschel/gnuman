@@ -50,7 +50,7 @@ public class Sound implements GameAudio {
             c.addLineListener(e -> { if(e.getType() == LineEvent.Type.STOP) { removeClipOnceFinished(c); c.close(); } });
             addClipToList(c);
             c.start();
-        } catch (LineUnavailableException e) {
+        } catch (LineUnavailableException | IllegalArgumentException e) {
             Log.warning(getClass().getSimpleName(), "Failed to play sound. \n" + Helper.stackTraceToString(e));
         }
     }

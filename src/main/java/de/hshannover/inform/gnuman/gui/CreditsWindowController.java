@@ -22,7 +22,6 @@ public class CreditsWindowController extends CommonController {
     }
 
     @FXML private void backToExtras() { manager.switchScene(UIStates.EXTRAS); }
-    @FXML private void gitlab() { Dialogs.openUrl("https://gitlab.com/mynttt/gnuman"); }
     @FXML private void github() { Dialogs.openUrl("https://github.com/mynttt/gnuman"); }
 
 }

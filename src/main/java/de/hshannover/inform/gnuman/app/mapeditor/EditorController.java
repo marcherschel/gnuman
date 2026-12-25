@@ -309,7 +309,7 @@ public class EditorController {
     private void openMap() {
         if(!canDiscardMap("opening another map", false)) { return; }
         FileChooser fileChooser = new FileChooser();
-        fileChooser.setInitialDirectory(Paths.get(".").toFile());
+        fileChooser.setInitialDirectory(Paths.get(de.hshannover.inform.gnuman.Constants.DATA_DIRECTORY).toFile());
         fileChooser.setTitle("Open GNUMAN map");
         fileChooser.getExtensionFilters().addAll(new ExtensionFilter("Gnuman Map", "*.gnuman"), new ExtensionFilter("All Files", "*.*"));
         File selectedFile = fileChooser.showOpenDialog(stage);

@@ -18,11 +18,21 @@ I tried to emulate Pacman as good as I could. I hope you can enjoy this game =)
 
 # Requirements
 
-~~For this version you'll need the Java 8 runtime. The OpenJDK 8 might work but I'm not sure since JavaFX is required. There is also a Java 11 version that seems to work well under Win and most Linux systems. The Java 11 version is much larger as it is packed with all the native libraries to guarantee cross platform compatibility. It works with OpenJDK 11 and JavaSE 11.~~
+The standalone downloads need nothing installed. The jars need Java:
 
-1.0.9 requires Java 11. Older versions need Java 8 Oracle JRE/JDK.
+| Version | Java |
+|---------|------|
+| 2.0 | 25 |
+| 1.0.9 | 11 |
+| Older | 8 (Oracle JRE/JDK) |
 
-# [Get the .jar here!](https://github.com/mynttt/gnuman/releases/latest)
+Each platform has its own jar as JavaFX ships native libraries. On a Mac use `mac-aarch64` for Apple Silicon and `mac` for Intel.
+
+`./gradlew assemble` builds the jars for all platforms in `build/libs`. This requires a Java 25 JDK.
+
+`packaging/standalone.sh <platform> <version>` packages one of these jars with its own Java runtime in `build/dist`. It has to run on that platform.
+
+# [Get the game here!](https://github.com/mynttt/gnuman/releases/latest)
 
 # Thanks to
 

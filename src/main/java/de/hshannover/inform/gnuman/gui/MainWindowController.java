@@ -3,11 +3,19 @@ package de.hshannover.inform.gnuman.gui;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.Scanner;
+import javafx.animation.Animation;
+import javafx.animation.ScaleTransition;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
+import javafx.scene.control.Button;
 import javafx.scene.layout.BorderPane;
+import javafx.util.Duration;
 import de.hshannover.inform.gnuman.Constants;
+import de.hshannover.inform.gnuman.GameLauncher;
 import de.hshannover.inform.gnuman.Log;
 import de.hshannover.inform.gnuman.app.enums.UIStates;
+import de.hshannover.inform.gnuman.gui.components.ConfettiCanvas;
 import de.hshannover.inform.gnuman.gui.components.TextTicker;
 
 /**
@@ -17,6 +25,8 @@ import de.hshannover.inform.gnuman.gui.components.TextTicker;
 
 public class MainWindowController extends CommonController {
     @FXML BorderPane textTickerRoot;
+    @FXML Button anniversaryBadge;
+    @FXML ConfettiCanvas confetti;
     TextTicker ticker;
     String[] wisdom;
     int wisdomIndex;
@@ -50,6 +60,7 @@ public class MainWindowController extends CommonController {
      */
     private void switchFromMenu(UIStates state) {
         if(wisdom != null) { ticker.pauseAndResetPosition(); }
+        confetti.clear();
         manager.switchScene(state);
     }
 
@@ -64,6 +75,24 @@ public class MainWindowController extends CommonController {
             textTickerRoot.setCenter(ticker);
             ticker.initiate(30);
         }
+        pulseBadge();
+    }
+
+    private void pulseBadge() {
+        ScaleTransition pulse = new ScaleTransition(Duration.millis(900), anniversaryBadge);
+        pulse.setToX(1.08);
+        pulse.setToY(1.08);
+        pulse.setAutoReverse(true);
+        pulse.setCycleCount(Animation.INDEFINITE);
+        //The scenes are not loaded on the JavaFX thread.
+        Platform.runLater(pulse::play);
+    }
+
+    @FXML
+    private void celebrate() {
+        Bounds badge = anniversaryBadge.getBoundsInParent();
+        confetti.burst(badge.getCenterX(), badge.getCenterY());
+        GameLauncher.am().playSound("EXTRA_LIFE");
     }
 
     @FXML
