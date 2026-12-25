@@ -89,7 +89,7 @@ public class EditorController {
     int scale;
 
     void setStage(Stage stage) {
-        stage.setOnCloseRequest(e -> exitAskSave());
+        stage.setOnCloseRequest(e -> { e.consume(); exitAskSave(); });
         stage.getScene().addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if((e.getCode() == KeyCode.UP || e.getCode() == KeyCode.DOWN || e.getCode() == KeyCode.LEFT || e.getCode() == KeyCode.RIGHT) && !state.automaticFit) {
                 if(e.getCode() == KeyCode.UP) { keyUp = true; }
@@ -280,16 +280,13 @@ public class EditorController {
 
     @FXML
     private void newMap() {
-        if(state.creation != CreationStates.UNDEFINED || state.progress == ProgressStates.UNSAVED) {
-            if(Dialogs.yesOrNoDialog("Unsaved Progress.", "Do you want to save your unsaved progress before creating a new map?")) {
-                sharedSaving(false);
-            }
-        }
+        if(!canDiscardMap("creating a new map", false)) { return; }
         NewMapDTO settings = Dialogs.getNewMapSettings();
         if(settings != null) {
             updateCreationState(CreationStates.NEW);
             state.progress = ProgressStates.SAVED;
             state.path = null;
+            undo.clear(); redo.clear();
             state.resetAStarTool();
             state.resetLineTool();
             state.renderSettings.withAStar = false;
@@ -310,6 +307,7 @@ public class EditorController {
 
     @FXML
     private void openMap() {
+        if(!canDiscardMap("opening another map", false)) { return; }
         FileChooser fileChooser = new FileChooser();
         fileChooser.setInitialDirectory(Paths.get(".").toFile());
         fileChooser.setTitle("Open GNUMAN map");
@@ -360,7 +358,7 @@ public class EditorController {
             state.resetAStarTool();
             buildMapFoundation();
             currentMap.getScatterPoints().clear();
-            currentMap.getBlocked().clear();
+            currentMap.getBlocked().values().forEach(cells -> cells.clear());
             state.progress = ProgressStates.UNSAVED;
             state.renderSettings.withAStar = false;
             Dialogs.dialog(AlertType.INFORMATION, "Reset map", "Your map has been reset to its initial state.");
@@ -373,9 +371,7 @@ public class EditorController {
 
     @FXML
     private void exitAskSave() {
-        if(state.canExitWithoutAsking()) { backToGnuman(); return; }
-        if(Dialogs.yesOrNoDialog("Unsaved Progress.", "Do you want to save your unsaved progress before leaving the editor?")) { sharedSaving(true); }
-        backToGnuman();
+        if(canDiscardMap("leaving the editor", true)) { backToGnuman(); }
     }
 
     @FXML
@@ -383,6 +379,7 @@ public class EditorController {
         Operation o = redo.pop();
         o.execute(currentMap);
         undo.push(o);
+        state.progress = ProgressStates.UNSAVED;
         redraw();
     }
 
@@ -391,15 +388,18 @@ public class EditorController {
         Operation o = undo.pop();
         o.execute(currentMap);
         redo.push(o);
+        state.progress = ProgressStates.UNSAVED;
         redraw();
     }
 
     @FXML
     private void modifyMetaData () {
         if(state.creation == CreationStates.UNDEFINED) { Dialogs.dialog(AlertType.ERROR, "Illegal Operation", "Load a map to change metadata."); return; }
+        String oldAuthor = currentMap.getAuthor(), oldName = currentMap.getName();
         Pair<String, String> result = Dialogs.changeMetadata(currentMap);
         currentMap.setAuthor(result.getKey().trim().length() == 0 ? "Unknown" : result.getKey());
         currentMap.setName(result.getValue().trim().length() == 0 ? "Unknown" : result.getValue());
+        if(!currentMap.getAuthor().equals(oldAuthor) || !currentMap.getName().equals(oldName)) { state.progress = ProgressStates.UNSAVED; }
         setTitle();
         lastStatus.setText("Updated metadata.");
     }
@@ -408,6 +408,7 @@ public class EditorController {
     private void modifyScatterData () {
         if(state.creation == CreationStates.UNDEFINED) { Dialogs.dialog(AlertType.ERROR, "Illegal Operation", "Load a map to modify scatter data."); return; }
         HashMap<EntityObjects, MapCell> scatter = Dialogs.changeScatter(currentMap, lastStatus);
+        if(!scatter.equals(currentMap.getScatterPoints())) { state.progress = ProgressStates.UNSAVED; }
         currentMap.setScatterData(scatter);
     }
 
@@ -419,6 +420,7 @@ public class EditorController {
         currentMap.addScatterPoint(EntityObjects.PINKY, 2, -1);
         currentMap.addScatterPoint(EntityObjects.INKY, currentMap.getWidthInBlocks()-1, currentMap.getHeightInBlocks());
         currentMap.addScatterPoint(EntityObjects.CLYDE, 0, currentMap.getHeightInBlocks());
+        state.progress = ProgressStates.UNSAVED;
         lastStatus.setText("Set default Pacman scatter data.");
         Dialogs.dialog(AlertType.INFORMATION, "Operation succeeded.", "You have successfully set the default Pacman scatter data.");
     }
@@ -445,7 +447,7 @@ public class EditorController {
                 }
             }
         }
-        if(filled > 0) { undo.push(new BatchBlockModificationOperation(blocks, cells)); }
+        if(filled > 0) { pushEdit(new BatchBlockModificationOperation(blocks, cells)); }
         Dialogs.dialog(AlertType.INFORMATION, "Operation completed", "Replaced " + filled + " block(s).");
         redraw();
     }
@@ -457,6 +459,7 @@ public class EditorController {
         currentMap.getBlocked().forEach((k, v) -> v.removeIf(c -> currentMap.getData()[c.getCellY()][c.getCellX()] == StaticObjects.WALL));
         int afterCleanup = beforeCleanup - currentMap.getBlocked().values().stream().mapToInt(l -> l.size()).sum();
         for(int i = 0; i < currentMap.getHeightInBlocks(); i++) { for(int j = 0; j < currentMap.getWidthInBlocks(); j++) { if(currentMap.getData()[i][j] == StaticObjects.WALL && currentMap.getSlowdown()[j][i]) { currentMap.getSlowdown()[j][i] = false; afterCleanup++; }}}
+        if(afterCleanup > 0) { state.progress = ProgressStates.UNSAVED; }
         Dialogs.dialog(AlertType.INFORMATION, "Operation completed", "Removed " + afterCleanup + " useless properties.");
         redraw();
     }
@@ -521,6 +524,7 @@ public class EditorController {
         Image i = sharedBgImage("Select a background image");
         if(i != null) {
             currentMap.setBackground(i);
+            state.progress = ProgressStates.UNSAVED;
             lastStatus.setText("Loaded Background Image. Preview -> Show with Background to see.");
             Dialogs.dialog(AlertType.INFORMATION, "Operation succeeded", "Loaded Background Image. Preview -> Show with Background to see.");
         }
@@ -531,6 +535,7 @@ public class EditorController {
         Image i = sharedBgImage("Select a flashmap image");
         if(i != null) {
             currentMap.setBackgroundFlash(i);
+            state.progress = ProgressStates.UNSAVED;
             lastStatus.setText("Loaded Flashmap Image. Preview -> Show with Flashmap to see.");
             Dialogs.dialog(AlertType.INFORMATION, "Operation succeeded", "Loaded Flashmap Image. Preview -> Show with Flashmap to see.");
         }
@@ -597,19 +602,41 @@ public class EditorController {
         Helper.redraw(currentMap, canvas, canvasPane, viewPort, state, textures, scale, pathList);
     }
 
-    private void sharedSaving(boolean saveAs) {
-        ParsingStatus p = validateMap();
-        if(!p.isSuccess()) { Dialogs.dialog(AlertType.ERROR, "Illegal Operation", "Errorous maps are unable to be saved.\nPlease fix your map first.\n\n"+p.statusMessage()); return; }
-        if(state.creation == CreationStates.LOADED && !saveAs) {
-            if(Dialogs.yesOrNoDialog("Overriding map.", "Do you wish to override the map stored at:\n" + state.path + "?")) {
-                saveProcess(state.path);
-            }
-            return;
-        }
-        saveProcess(savePicker());
+    /**
+     * Apply a new edit to the history. A new edit invalidates everything that could have been redone.
+     * @param o operation that reverts the edit.
+     */
+    private void pushEdit(Operation o) {
+        undo.push(o);
+        redo.clear();
+        state.progress = ProgressStates.UNSAVED;
     }
 
-    private void saveProcess(String path) {
+    /**
+     * Ask to save unsaved progress before the current map is discarded.
+     * @param action that discards the map, displayed to the user.
+     * @param saveAs true to always ask for a location.
+     * @return false if the user wanted to save but the map has not been saved.
+     */
+    private boolean canDiscardMap(String action, boolean saveAs) {
+        if(state.canExitWithoutAsking()) { return true; }
+        if(!Dialogs.yesOrNoDialog("Unsaved Progress.", "Do you want to save your unsaved progress before " + action + "?")) { return true; }
+        return sharedSaving(saveAs);
+    }
+
+    private boolean sharedSaving(boolean saveAs) {
+        ParsingStatus p = validateMap();
+        if(!p.isSuccess()) { Dialogs.dialog(AlertType.ERROR, "Illegal Operation", "Errorous maps are unable to be saved.\nPlease fix your map first.\n\n"+p.statusMessage()); return false; }
+        if(state.creation == CreationStates.LOADED && !saveAs) {
+            if(Dialogs.yesOrNoDialog("Overriding map.", "Do you wish to override the map stored at:\n" + state.path + "?")) {
+                return saveProcess(state.path);
+            }
+            return false;
+        }
+        return saveProcess(savePicker());
+    }
+
+    private boolean saveProcess(String path) {
         try {
             MapParser.dumpMap(currentMap, path);
             Dialogs.dialog(AlertType.INFORMATION, "Saving completed.", "Map has been saved successfully!");
@@ -617,15 +644,17 @@ public class EditorController {
             state.progress = ProgressStates.SAVED;
             state.creation = CreationStates.LOADED;
             state.path = path;
+            return true;
         } catch (Exception e) {
             Dialogs.exceptionDialog(e, "Saving failed.", "We encountered a critical error while attempting to save your map!");
             lastStatus.setText("Saving of the map failed: " + e.getClass().getSimpleName());
+            return false;
         }
     }
 
-    private void saveProcess(File file) {
-        if(file == null) { return; }
-        saveProcess(file.getAbsolutePath());
+    private boolean saveProcess(File file) {
+        if(file == null) { return false; }
+        return saveProcess(file.getAbsolutePath());
     }
 
     private File savePicker() {
@@ -723,7 +752,7 @@ public class EditorController {
 
     private void modifier(int x, int y) {
         if(!inGhostHouseAreaForModifier(x, y) && currentMap.getData()[y][x] != StaticObjects.GHOST_SPAWN && currentMap.getData()[y][x] != StaticObjects.WALL) {
-            Dialogs.modifierDialog(x, y, currentMap, lastStatus);
+            if(Dialogs.modifierDialog(x, y, currentMap, lastStatus)) { state.progress = ProgressStates.UNSAVED; }
             redraw();
         } else {
             Dialogs.dialog(AlertType.INFORMATION, "Modifier not applicable here", "This block is not applicable for a modifier. Reasons might be:\n\n- Block is a wall/ghost spawn\n- Block is inside the protected area of the ghost house");
@@ -751,8 +780,7 @@ public class EditorController {
         if(cancel) { state.resetLineTool(); redraw(); return; }
         Point p1 = state.line.points[0], p2 = state.line.points[1];
         boolean rectangle = !p1.equals(p2) && !(p1.x == p2.x ^ p1.y == p2.y);
-        undo.push(rectangle ? rectangleOperation(p1, p2) : lineOperation(p1, p2));
-        state.progress = ProgressStates.UNSAVED;
+        pushEdit(rectangle ? rectangleOperation(p1, p2) : lineOperation(p1, p2));
         state.line.reset();
         redraw();
     }
@@ -796,12 +824,12 @@ public class EditorController {
             int s = 0; for(StaticObjects[] o : currentMap.getData()) for(StaticObjects k : o) { if(k == StaticObjects.PLAYER_SPAWN) s++; } if(s >= 1 && selectedBlock == StaticObjects.PLAYER_SPAWN) { return; }
         }
         if(state.tool == Tools.ERASE ) {
+            if(currentMap.getSlowdown()[x][y]) { state.progress = ProgressStates.UNSAVED; }
             currentMap.getSlowdown()[x][y] = false;
             if(currentMap.getData()[y][x] == StaticObjects.EMPTY) { redraw(); return; }
         }
-        undo.push(new BlockModificationOperation(currentMap.getData()[y][x], new Point(x, y)));
+        pushEdit(new BlockModificationOperation(currentMap.getData()[y][x], new Point(x, y)));
         currentMap.setMapData(state.tool == Tools.DRAW ? selectedBlock : StaticObjects.EMPTY, x, y);
-        state.progress = ProgressStates.UNSAVED;
         redraw();
     }
 
@@ -866,7 +894,7 @@ public class EditorController {
                 } else {
                     cells.add(new Point(x, isFirst ? yHigh : 0));
                     blocks.add(currentMap.getData()[isFirst ? yHigh : 0][x]);
-                    currentMap.setMapData(StaticObjects.WALL, isFirst ? x : 0, yHigh);
+                    currentMap.setMapData(StaticObjects.WALL, x, isFirst ? yHigh : 0);
                 }
                 fixed++;
             }
@@ -876,7 +904,7 @@ public class EditorController {
             return;
         }
         Dialogs.dialog(AlertType.INFORMATION, "Operation complete", "Fixed " + fixed + " teleporter(s).");
-        undo.push(new BatchBlockModificationOperation(blocks, cells));
+        pushEdit(new BatchBlockModificationOperation(blocks, cells));
         redraw();
     }
 
