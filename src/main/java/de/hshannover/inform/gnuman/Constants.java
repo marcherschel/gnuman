@@ -110,6 +110,7 @@ public final class Constants {
      * UI related
      */
     final static String GAME_ICON = TEXTURE_PATH_PREFIX + "game/life.png";
+    final static int DISCLAIMER_SECONDS = 6;
     final static String DOCK_ICON = TEXTURE_PATH_PREFIX + "game/dock.png";
     public final static String MAIN_MENU_WISEDOM = DATA_PREFIX + "wisdom.stallman";
     public final static String OPTIONS_CSS_ENABLED = "options-enabled";

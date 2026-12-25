@@ -4,7 +4,9 @@ import de.hshannover.inform.gnuman.app.AudioManager;
 import de.hshannover.inform.gnuman.app.enums.UIStates;
 import de.hshannover.inform.gnuman.app.model.storage.GameSettings;
 import de.hshannover.inform.gnuman.app.util.Helper;
+import de.hshannover.inform.gnuman.gui.components.Countdown;
 import java.awt.Taskbar;
+import java.util.concurrent.CompletableFuture;
 import javax.imageio.ImageIO;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -23,7 +25,6 @@ import javafx.stage.Stage;
 public class GameLauncher extends Application {
     private static AudioManager audioManager;
     private static Stage primaryStage = null;
-    private SceneManager m;
     
     @Override
     public void start(Stage primaryStage) {
@@ -43,7 +44,11 @@ public class GameLauncher extends Application {
         primaryStage.setTitle("GNUMAN");
 
         Canvas c = new Canvas(875, 600);
-        Scene disclaimer = new Scene(new AnchorPane(c));
+        CompletableFuture<SceneManager> loading = new CompletableFuture<>();
+        Countdown countdown = new Countdown(Constants.DISCLAIMER_SECONDS, 64, () -> loading.thenAccept(m -> Platform.runLater(() -> mainMenu(m))));
+        AnchorPane.setTopAnchor(countdown, 20.0);
+        AnchorPane.setRightAnchor(countdown, 20.0);
+        Scene disclaimer = new Scene(new AnchorPane(c, countdown));
         c.getGraphicsContext2D().setFill(Color.BLACK);
         c.getGraphicsContext2D().drawImage(new Image(getClass().getResourceAsStream("/data/disclaimer.png")), 0, 0);
         primaryStage.setScene(disclaimer);
@@ -54,17 +59,11 @@ public class GameLauncher extends Application {
         primaryStage.setAlwaysOnTop(false);
         
         new Thread(() -> {
-            m = new SceneManager(primaryStage);
+            loading.complete(new SceneManager(primaryStage));
             setDockIcon();
         }).start();
         
-        new Thread(() -> {
-            try {
-                Thread.sleep(2000);
-                while(m == null) { Thread.sleep(500); }
-                Platform.runLater(() -> mainMenu());
-            } catch (InterruptedException e) {}
-        }).start();
+        countdown.start();
         
         primaryStage.setResizable(false);
     }
@@ -83,7 +82,7 @@ public class GameLauncher extends Application {
         }
     }
 
-    private void mainMenu() {
+    private void mainMenu(SceneManager m) {
         m.callInitialScene(UIStates.MAIN_MENU);
         audioManager.startUiMusic();
         if(Constants.DEBUG_AUDIO_TEST) { audioManager.testAudioFiles(); }
