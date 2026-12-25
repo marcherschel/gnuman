@@ -8,6 +8,7 @@ import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
 import javax.sound.sampled.FloatControl;
+import javax.sound.sampled.LineUnavailableException;
 
 import de.hshannover.inform.gnuman.Log;
 import de.hshannover.inform.gnuman.app.util.Helper;
@@ -22,20 +23,33 @@ public class ClipUtil {
     /**
      * Create a simple clip (for music)
      * @param location of the file
-     * @return a clip that you can use to create a music instance with
+     * @return a clip that you can use to create a music instance with or null if there is no audio output
      */
     static Clip createClip(URL location) {
         try (AudioInputStream in = AudioSystem.getAudioInputStream(location)) {
             AudioFormat baseFormat = in.getFormat();
             AudioFormat decodedFormat = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED, baseFormat.getSampleRate(), 16, baseFormat.getChannels(), baseFormat.getChannels() * 2, baseFormat.getSampleRate(), false);
             AudioInputStream din = AudioSystem.getAudioInputStream(decodedFormat, in);
-            Clip clip = AudioSystem.getClip();
-            clip.open(din);
-            din.close();
-            return clip;
+            return openClip(din);
         } catch (Exception e) {
             Log.critical(ClipUtil.class.getSimpleName(), "Failed to load and convert clip from: " + location.toExternalForm() + "\n" + Helper.stackTraceToString(e));
             Helper.exitOnCritical();
+            return null;
+        }
+    }
+
+    /**
+     * @param in decoded audio
+     * @return an opened clip or null if there is no audio output
+     * @throws IOException if anything goes wrong while reading the audio
+     */
+    private static Clip openClip(AudioInputStream in) throws IOException {
+        try (in) {
+            Clip clip = AudioSystem.getClip();
+            clip.open(in);
+            return clip;
+        } catch (LineUnavailableException | IllegalArgumentException e) {
+            Log.warning(ClipUtil.class.getSimpleName(), "No audio output available: " + e);
             return null;
         }
     }

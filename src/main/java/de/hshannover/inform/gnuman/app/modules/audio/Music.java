@@ -6,7 +6,7 @@ import javax.sound.sampled.Clip;
 import de.hshannover.inform.gnuman.app.interfaces.GameAudio;
 
 /**
- * Implements Music which is a clip that loops.
+ * Implements Music which is a clip that loops. Stays silent if there is no audio output.
  * @author Marc Herschel
  */
 
@@ -28,23 +28,23 @@ public class Music implements GameAudio {
     /**
      * Start the music.
      */
-    public void start() { if(!clip.isActive()) { clip.setFramePosition(0); clip.loop(Clip.LOOP_CONTINUOUSLY); } }
+    public void start() { if(clip != null && !clip.isActive()) { clip.setFramePosition(0); clip.loop(Clip.LOOP_CONTINUOUSLY); } }
 
     /**
      * Stop the music.
      */
-    public void stop() { if(clip.isActive()) { clip.stop(); } }
+    public void stop() { if(isPlaying()) { clip.stop(); } }
 
     /**
      * @return true if playing
      */
-    public boolean isPlaying() { return clip.isActive(); }
+    public boolean isPlaying() { return clip != null && clip.isActive(); }
 
     @Override
-    public float getVolume() { return ClipUtil.getVolume(clip); }
+    public float getVolume() { return clip == null ? 0 : ClipUtil.getVolume(clip); }
 
     @Override
-    public void setVolume(float volume) { ClipUtil.setVolume(volume, clip); }
+    public void setVolume(float volume) { if(clip != null) { ClipUtil.setVolume(volume, clip); } }
 
     @Override
     public void stopAllInstances() { stop(); }
