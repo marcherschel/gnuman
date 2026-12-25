@@ -89,7 +89,7 @@ public class InternalGhostStateSupervisor {
      */
     public void reset() {
         task = null;
-        started = paused = false;
+        started = paused = maximumTaskReached = false;
     }
 
     /**

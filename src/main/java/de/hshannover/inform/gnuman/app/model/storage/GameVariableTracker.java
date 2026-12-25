@@ -46,11 +46,11 @@ public class GameVariableTracker {
     public void adjustDeltaTime(long timeDelta) { frightenedExpiresAt += timeDelta; frightenedFlashAt += timeDelta; }
 
     public void addToScore(int points) {
+        score += points; extraLifeScore -= points;
         if((GeneralRules.POSSIBLE_EXTRALIVES < 0 || givenExtraLifes < GeneralRules.POSSIBLE_EXTRALIVES) && extraLifeScore <= 0) {
             lifes++; givenExtraLifes++;
             extraLifeScore = GeneralRules.EXTRA_LIVE_EVERY;
             GameLauncher.am().playSound("EXTRA_LIFE"); }
-        score += points; extraLifeScore -= points;
     }
 
     public void enableFrightening() {
@@ -83,13 +83,14 @@ public class GameVariableTracker {
 
     public void eatGhost() {
         addToScore(200*ghostsEatenInFrightenedMultiplier);
-        if(ghostsEatenInFrightenedMultiplier < 8) { ghostsEatenInFrightenedMultiplier*=2; }
+        //The multiplier is 1, 2, 4, 8 for the first to fourth ghost, so check it before increasing it.
         if(ghostsEatenInFrightenedMultiplier == 8 && !allFourGhostsEaten) { fourGhostsEatenInOneFrighteningCycle++; allFourGhostsEaten = true; }
+        if(ghostsEatenInFrightenedMultiplier < 8) { ghostsEatenInFrightenedMultiplier*=2; }
     }
 
     public void resetLevelAfterLifeLoss() {
         ghostsEatenInFrightenedMultiplier = 1;
-        frightened = false;
+        frightened = allFourGhostsEaten = false;
         elroyAfterLifeLost = true;
         elroy = false;
     }
