@@ -82,7 +82,7 @@ public class MapParser {
         if(playerspawns < 1) { s.code = -7; return s; }
         if(playerspawns > 1) { s.code = -6; return s; }
         if(data.getBackground() == null || data.getBackground().isError()) { s.code = -4; return s; }
-        if(data.getBackgroundFlash() == null || data.getBackground().isError()) { s.code = -5; return s; }
+        if(data.getBackgroundFlash() == null || data.getBackgroundFlash().isError()) { s.code = -5; return s; }
         for(int y = 0; y < data.getHeightInBlocks(); y++) {
             if(data.getData()[y][0] == StaticObjects.WALL ^ data.getData()[y][data.getWidthInBlocks()-1] == StaticObjects.WALL) {
                 s.code = -8; s.y = y; s.x = data.getData()[y][0] == StaticObjects.WALL ? 0 : data.getWidthInBlocks()-1; return s;

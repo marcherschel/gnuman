@@ -486,17 +486,14 @@ public abstract class AbstractGhost extends AbstractEntity {
      */
 
     /**
-     * Calculate the path once and then follow it. Needed if we want to follow a static target
+     * Calculate the path each time a cell has been reached and move along it. Needed if we want to follow a static target
      * The boolean value pathFollowed will be set to true once the ghost has arrived at the location.
      * @param cellX goal-X
      * @param cellY goal-Y
      */
     private void followPathWithAStar(int cellX, int cellY) {
-        if(!pathCompleted) {
-            path = pathfinding.findPath(clampCellX(), clampCellY(), cellX, cellY);
-            pathCompleted = false;
-        }
         if(targetCellReached) {
+            if(!pathCompleted) { path = pathfinding.findPath(clampCellX(), clampCellY(), cellX, cellY); }
             if(path.size() == 0 ) { pathCompleted = true; return; }
             updateDirection(evaluateNextAStarNode(path.pop()));
         }

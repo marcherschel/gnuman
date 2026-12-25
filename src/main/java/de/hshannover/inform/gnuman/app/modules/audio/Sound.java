@@ -47,7 +47,7 @@ public class Sound implements GameAudio {
             Clip c = AudioSystem.getClip();
             c.open(format, soundData, 0, soundData.length);
             ClipUtil.setVolume(volume, c);
-            c.addLineListener(e -> { if(e.getType() == LineEvent.Type.STOP) { removeClipOnceFinished(c); } });
+            c.addLineListener(e -> { if(e.getType() == LineEvent.Type.STOP) { removeClipOnceFinished(c); c.close(); } });
             addClipToList(c);
             c.start();
         } catch (LineUnavailableException e) {
