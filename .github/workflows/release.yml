@@ -86,6 +86,9 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends xvfb xauth libgtk-3-0t64 libasound2t64 libxtst6 libgl1
       - name: Check that the game starts
+        env:
+          # The virtual GPU of the Intel runners lacks a Metal feature JavaFX needs, so render in software there.
+          JAVA_TOOL_OPTIONS: ${{ matrix.platform == 'mac' && '-Dprism.order=sw' || '' }}
         run: |
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a packaging/smoke-test.sh; else packaging/smoke-test.sh; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
