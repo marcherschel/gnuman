@@ -123,7 +123,7 @@ public class Dialogs {
         alert.showAndWait();
     }
 
-    static void modifierDialog(int x, int y, MapData currentMap, Label currentStatus) {
+    static boolean modifierDialog(int x, int y, MapData currentMap, Label currentStatus) {
         Dialog<Boolean> dialog = new Dialog<>();
         dialog.setTitle("Edit modifiers for [X: " + x + " | Y:" + y + "]");
 
@@ -185,13 +185,13 @@ public class Dialogs {
                 removeOrAddBlocked(rightwards.isSelected(), x, y, currentMap, Directions.RIGHT);
                 currentStatus.setText("Modifier changed for X: " + x + " Y: " + y);
             }
-            return true;
+            return dialogButton == ButtonType.OK;
         });
 
         dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
         dialog.getDialogPane().setMinWidth(Region.USE_PREF_SIZE);
 
-        dialog.showAndWait();
+        return dialog.showAndWait().orElse(false);
     }
 
     private static void removeOrAddBlocked(boolean add, int x, int y, MapData m, Directions d) {
